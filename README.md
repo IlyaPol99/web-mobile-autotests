@@ -51,7 +51,8 @@ web-mobile-autotests/
     │   │       ├── SearchArticleTests.java  # сценарии 1–2
     │   │       └── ArticleTests.java        # сценарии 3–7
     │   └── utils/
-    │       └── ConfigReader.java    # чтение config.properties
+    │       └── ConfigReader.java     # чтение config.properties
+    │       └── DemoModeListener.java # для замедления прогона веб тестов
     └── resources/
         ├── config.properties        # все параметры (только ASCII)
         ├── testng-web.xml           # сьют веб-тестов
