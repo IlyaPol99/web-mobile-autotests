@@ -1,0 +1,60 @@
+# Web tests CI: ru.wikipedia.org (Selenium + TestNG) on headless Chrome.
+# Mobile tests are not included: they need an Android emulator + Appium
+# (see README, section 8).
+name: web-tests
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch: # запуск вручную со вкладки Actions
+
+jobs:
+  web:
+    name: Web tests (headless Chrome)
+    runs-on: ubuntu-latest # Google Chrome stable предустановлен на раннере
+    timeout-minutes: 15
+    permissions:
+      checks: write # mikepenz/action-junit-report создаёт check run с отчётом
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven # кеш ~/.m2 между запусками
+
+      - name: Run web suite
+        # -B — без цветного вывода; -Dweb.headless=true — Chrome без окна
+        # (переопределение config.properties через system property).
+        # 3 попытки: Maven Central иногда отвечает 429 (Too Many Requests)
+        # на запросы с раннеров GitHub — это разовый сбой, не ошибка тестов.
+        run: |
+          for i in 1 2 3; do
+            if mvn -B test -Dweb.headless=true; then exit 0; fi
+            echo "::warning::Attempt $i failed (possibly transient 429 from Maven Central), retrying in 30 s..."
+            sleep 30
+          done
+          exit 1
+
+      - name: Upload TestNG reports
+        if: always() # артефакт нужен и при падении тестов
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Publish test summary
+        if: always()
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: 'target/surefire-reports/TEST-*.xml'
+          require_tests: true
