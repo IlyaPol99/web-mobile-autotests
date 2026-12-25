@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Web Suite — Википедия (ru.wikipedia.org)" verbose="1">
+    <test name="Веб-сценарии">
+        <classes>
+            <class name="tests.web.HomePageTests"/>
+            <class name="tests.web.SearchTests"/>
+            <class name="tests.web.NavigationTests"/>
+        </classes>
+    </test>
+</suite>

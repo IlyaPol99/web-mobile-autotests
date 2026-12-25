@@ -1,0 +1,16 @@
+# Результаты сборки и тестов
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Логи
+*.log
+
+# Крупные бинарники: APK скачивается/устанавливается отдельно (см. README п. 3)
+apps/*.apk
