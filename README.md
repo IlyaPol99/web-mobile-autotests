@@ -431,13 +431,13 @@ web-tests → Run workflow).
 
 Что делает workflow:
 
-| Шаг | Действие |
-|---|---|
-| Checkout | actions/checkout@v4 |
-| JDK | actions/setup-java@v4: Temurin 17 + кеш Maven (~/.m2) |
-| Тесты | mvn -B test -Dweb.headless=true — Chrome без окна |
+| Шаг | Действие                                                              |
+|---|-----------------------------------------------------------------------|
+| Checkout | actions/checkout@v7                                                   |
+| JDK | actions/setup-java@v6: Temurin 17 + кеш Maven (~/.m2)                 |
+| Тесты | mvn -B test -Dweb.headless=true (с ретраем) — Chrome без окна         |
 | Отчёты | артефакт surefire-reports (всегда, даже при падении), хранится 7 дней |
-| Сводка | mikepenz/action-junit-report@v4 — таблица результатов прямо в Checks |
+| Сводка | mikepenz/action-junit-report@v6 — таблица результатов прямо в Checks  |
 
 Chrome уже предустановлен на раннере ubuntu-latest; подходящий chromedriver
 скачивает WebDriverManager при запуске. Таймаут job'а — 15 минут.
@@ -457,18 +457,32 @@ jobs:
     name: Web tests (headless Chrome)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      checks: write
+      contents: read
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout repository
+      - uses: actions/checkout@v7
+      - name: Set up JDK 17
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
+
       - name: Run web suite
-        run: mvn -B test -Dweb.headless=true
+        run: |
+          for i in 1 2 3; do
+            if mvn -B test -Dweb.headless=true; then exit 0; fi
+            echo "::warning::Attempt $i failed (possibly transient 429 from Maven Central), retrying in 30 s..."
+            sleep 30
+          done
+          exit 1
+
       - name: Upload TestNG reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: surefire-reports
           path: target/surefire-reports/
@@ -476,7 +490,7 @@ jobs:
           retention-days: 7
       - name: Publish test summary
         if: always()
-        uses: mikepenz/action-junit-report@v4
+        uses: mikepenz/action-junit-report@v6
         with:
           report_paths: 'target/surefire-reports/TEST-*.xml'
           require_tests: true
